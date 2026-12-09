@@ -889,8 +889,21 @@ private fun RecurringExpenseDialog(
     var necessityOverride by remember { mutableStateOf(expense?.necessityOverride ?: prefillInput?.necessityOverride) }
 
     // Store selection state
-    var selectedStore by remember(stores, expense?.storeId) {
+    // Keyed on the edited bill only: keying on the store list too reset the choice to the
+    // edited bill's store (none for a new bill) as soon as a store created here was saved.
+    var selectedStore by remember(expense?.storeId) {
         mutableStateOf(stores.find { it.id == expense?.storeId })
+    }
+    // The edited bill's store may load after the dialog opens; pick it up then (once only,
+    // so clearing it on purpose sticks).
+    var editedStoreResolved by remember(expense?.storeId) { mutableStateOf(selectedStore != null) }
+    LaunchedEffect(stores, expense?.storeId) {
+        if (!editedStoreResolved && expense?.storeId != null) {
+            stores.find { it.id == expense.storeId }?.let {
+                selectedStore = it
+                editedStoreResolved = true
+            }
+        }
     }
     var storeSearchQuery by remember { mutableStateOf("") }
 
